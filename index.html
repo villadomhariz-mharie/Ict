@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>ICT Student Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+    :root{
+      --neon:    #00f5ff;
+      --neon2:   #7b2fff;
+      --neon3:   #ff2d78;
+      --dark:    #03040d;
+      --panel:   rgba(5,8,25,0.85);
+      --border:  rgba(0,245,255,0.18);
+      --text:    #d0f0ff;
+      --soft:    rgba(150,200,230,0.55);
+    }
+
+    body{
+      font-family:'Inter',sans-serif;
+      min-height:100vh;
+      background:var(--dark);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden; position:relative;
+      padding:60px 16px 16px;
+    }
+
+    /* ── Particle canvas ── */
+    #stars{ position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+    /* ── Neon glow orbs ── */
+    .orb{ position:fixed; border-radius:50%; filter:blur(110px); pointer-events:none; z-index:0; }
+    .o1{ width:600px;height:600px;background:rgba(123,47,255,0.18);top:-200px;left:-200px;animation:oa 22s ease-in-out infinite; }
+    .o2{ width:500px;height:500px;background:rgba(0,245,255,0.12);bottom:-180px;right:-180px;animation:ob 28s ease-in-out infinite; }
+    .o3{ width:400px;height:400px;background:rgba(255,45,120,0.10);top:40%;left:50%;transform:translate(-50%,-50%);animation:oc 18s ease-in-out infinite; }
+    @keyframes oa{0%,100%{transform:translate(0,0)}50%{transform:translate(70px,90px)}}
+    @keyframes ob{0%,100%{transform:translate(0,0)}50%{transform:translate(-70px,-70px)}}
+    @keyframes oc{0%,100%{transform:translate(-50%,-50%)scale(1)}50%{transform:translate(-50%,-50%)scale(1.25)}}
+
+    /* ── Top HUD bar ── */
+    .hud{
+      position:fixed;top:0;left:0;right:0;z-index:30;
+      height:46px; display:flex; align-items:center; justify-content:space-between;
+      padding:0 20px;
+      background:rgba(3,4,13,0.92);
+      border-bottom:1px solid var(--border);
+      backdrop-filter:blur(16px);
+    }
+    .hud-left{ display:flex;align-items:center;gap:20px; }
+    .hud-item{ font-family:'JetBrains Mono',monospace;font-size:10px;color:rgba(0,245,255,0.5);letter-spacing:0.14em;text-transform:uppercase; }
+    .hud-item.live{ color:var(--neon); }
+    .pulse{ display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--neon);box-shadow:0 0 8px var(--neon);animation:blk 1.2s ease-in-out infinite;margin-right:5px; }
+    @keyframes blk{0%,100%{opacity:1}50%{opacity:0.15}}
+    .hud-logo{ font-family:'Orbitron',monospace;font-size:12px;font-weight:900;letter-spacing:0.2em;color:var(--neon);text-shadow:0 0 16px var(--neon); }
+
+    /* ── Corner brackets ── */
+    .br{ position:fixed;z-index:3;pointer-events:none;width:28px;height:28px;border-color:rgba(0,245,255,0.40);border-style:solid; }
+    .br1{top:52px;left:10px;border-width:2px 0 0 2px;}
+    .br2{top:52px;right:10px;border-width:2px 2px 0 0;}
+    .br3{bottom:10px;left:10px;border-width:0 0 2px 2px;}
+    .br4{bottom:10px;right:10px;border-width:0 2px 2px 0;}
+
+    /* ── Scrolling ticker ── */
+    .ticker-wrap{ position:fixed;bottom:0;left:0;right:0;z-index:3;height:26px;background:rgba(3,4,13,0.90);border-top:1px solid var(--border);overflow:hidden; }
+    .ticker{ display:inline-block;white-space:nowrap;animation:tick 40s linear infinite;padding-left:100%; font-family:'JetBrains Mono',monospace;font-size:10px;color:rgba(0,245,255,0.40);letter-spacing:0.12em;line-height:26px; }
+    @keyframes tick{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+
+    /* ── Card ── */
+    .card{
+      position:relative;z-index:10;
+      width:460px;max-width:94vw;
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:4px;
+      padding:40px 40px 36px;
+      box-shadow:
+        0 0 0 1px rgba(0,245,255,0.05),
+        0 0 80px rgba(0,245,255,0.06),
+        0 0 40px rgba(123,47,255,0.08),
+        0 40px 80px rgba(0,0,0,0.70),
+        inset 0 1px 0 rgba(0,245,255,0.08);
+      animation:cardIn 0.8s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes cardIn{from{opacity:0;transform:translateY(30px)scale(0.96)}to{opacity:1;transform:translateY(0)scale(1)}}
+
+    /* Neon top edge */
+    .card::before{
+      content:'';position:absolute;top:-1px;left:5%;right:5%;height:1px;
+      background:linear-gradient(90deg,transparent,var(--neon2),var(--neon),var(--neon2),transparent);
+      box-shadow:0 0 20px var(--neon),0 0 40px rgba(0,245,255,0.3);
+      animation:edgePulse 3s ease-in-out infinite;
+    }
+    @keyframes edgePulse{0%,100%{opacity:0.8}50%{opacity:1}}
+
+    /* Holographic shimmer */
+    .card::after{
+      content:'';position:absolute;inset:0;border-radius:4px;pointer-events:none;
+      background:linear-gradient(135deg,transparent 0%,rgba(0,245,255,0.02) 40%,rgba(123,47,255,0.03) 60%,transparent 100%);
+      animation:shimmer 6s ease-in-out infinite;
+    }
+    @keyframes shimmer{0%,100%{opacity:0.5}50%{opacity:1}}
+
+    /* ── Header ── */
+    .header{ margin-bottom:28px; }
+    .header-top{ display:flex;align-items:center;gap:14px;margin-bottom:20px; }
+
+    .icon-hex{
+      width:52px;height:52px;position:relative;flex-shrink:0;
+      display:flex;align-items:center;justify-content:center;
+      font-size:24px;
+    }
+    .icon-hex::before{
+      content:'';position:absolute;inset:0;
+      background:linear-gradient(135deg,rgba(0,245,255,0.15),rgba(123,47,255,0.15));
+      clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+      border:1px solid rgba(0,245,255,0.3);
+      box-shadow:0 0 20px rgba(0,245,255,0.15),inset 0 0 20px rgba(0,245,255,0.05);
+      animation:hexPulse 3s ease-in-out infinite;
+    }
+    @keyframes hexPulse{0%,100%{box-shadow:0 0 20px rgba(0,245,255,0.15)}50%{box-shadow:0 0 35px rgba(0,245,255,0.35)}}
+
+    .header-info{ flex:1; }
+    .sys-tag{ font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.22em;color:var(--neon2);text-transform:uppercase;margin-bottom:5px; }
+    h1{ font-family:'Orbitron',monospace;font-size:20px;font-weight:900;color:var(--neon);letter-spacing:0.06em;text-shadow:0 0 20px rgba(0,245,255,0.5),0 0 40px rgba(0,245,255,0.2);line-height:1.2; }
+
+    /* Animated subtitle typing */
+    .subtitle{
+      font-family:'JetBrains Mono',monospace;font-size:11px;
+      color:rgba(0,245,255,0.40);letter-spacing:0.1em;margin-top:4px;
+    }
+
+    /* ── Divider ── */
+    .divider{display:flex;align-items:center;gap:10px;margin-bottom:24px;}
+    .divider::before,.divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);}
+    .div-text{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.22em;color:rgba(0,245,255,0.30);text-transform:uppercase;white-space:nowrap;}
+
+    /* ── Fields ── */
+    .field{margin-bottom:16px;}
+    label{
+      display:flex;align-items:center;gap:6px;
+      font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;
+      letter-spacing:0.18em;text-transform:uppercase;color:rgba(0,245,255,0.50);margin-bottom:8px;
+    }
+    label .lbl-ico{font-size:10px;opacity:0.6;}
+
+    .input-wrap{position:relative;}
+    .input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none;z-index:2;opacity:0.45;}
+
+    input{
+      width:100%;padding:13px 44px 13px 42px;
+      background:rgba(0,245,255,0.03);
+      border:1px solid rgba(0,245,255,0.15);
+      border-radius:3px;color:var(--text);
+      font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.06em;
+      transition:all 0.25s;outline:none;caret-color:var(--neon);
+    }
+    input::placeholder{color:rgba(0,245,255,0.15);}
+    input:focus{
+      border-color:rgba(0,245,255,0.65);
+      background:rgba(0,245,255,0.06);
+      box-shadow:0 0 0 2px rgba(0,245,255,0.08),0 0 24px rgba(0,245,255,0.10);
+    }
+    input:disabled{opacity:0.25;cursor:not-allowed;}
+
+    /* Eye toggle */
+    .eye-toggle{
+      position:absolute!important;right:12px!important;top:50%!important;
+      transform:translateY(-50%)!important;width:28px!important;height:28px!important;
+      padding:0!important;background:transparent!important;border:none!important;
+      box-shadow:none!important;outline:none!important;cursor:pointer!important;
+      font-size:14px!important;display:flex!important;align-items:center!important;
+      justify-content:center!important;z-index:5!important;opacity:0.35!important;
+      transition:opacity 0.15s!important;
+    }
+    .eye-toggle:hover{opacity:1!important;background:rgba(0,245,255,0.06)!important;transform:translateY(-50%)!important;}
+
+    /* ── Attempts ── */
+    .attempts-bar{display:flex;align-items:center;gap:8px;margin-bottom:20px;}
+    .atm-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.18em;text-transform:uppercase;color:rgba(0,245,255,0.35);margin-right:4px;}
+    .dot{width:10px;height:3px;border-radius:2px;transition:all 0.3s;background:rgba(0,245,255,0.12);border:1px solid rgba(0,245,255,0.18);}
+    .dot.ok  {background:var(--neon);box-shadow:0 0 8px var(--neon),0 0 16px rgba(0,245,255,0.4);border-color:var(--neon);}
+    .dot.used{background:var(--neon3);box-shadow:0 0 8px var(--neon3);border-color:var(--neon3);transform:scaleX(0.6);}
+
+    /* ── Sign In button ── */
+    #loginBtn{
+      width:100%;padding:15px;border:none;border-radius:3px;
+      font-family:'Orbitron',monospace;font-size:12px;font-weight:700;
+      cursor:pointer;letter-spacing:0.18em;color:#03040d;text-transform:uppercase;
+      background:linear-gradient(90deg,var(--neon2),var(--neon),var(--neon2));
+      background-size:200% 100%;
+      box-shadow:0 0 30px rgba(0,245,255,0.35),0 0 60px rgba(0,245,255,0.15),inset 0 1px 0 rgba(255,255,255,0.2);
+      transition:all 0.3s;
+      animation:btnShift 4s linear infinite;
+    }
+    @keyframes btnShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+    #loginBtn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 0 50px rgba(0,245,255,0.6),0 0 80px rgba(0,245,255,0.25);}
+    #loginBtn:active:not(:disabled){transform:translateY(0);}
+    #loginBtn:disabled{opacity:0.25;cursor:not-allowed;box-shadow:none;animation:none;}
+
+    /* ── Sign Out button ── */
+    #signoutBtn{
+      display:none;width:100%;padding:13px;margin-top:10px;
+      border:1px solid rgba(0,245,255,0.20);border-radius:3px;
+      font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;
+      cursor:pointer;color:rgba(0,245,255,0.55);background:transparent;
+      letter-spacing:0.10em;transition:all 0.2s;
+    }
+    #signoutBtn:hover{background:rgba(0,245,255,0.05);color:var(--neon);border-color:rgba(0,245,255,0.4);}
+
+    /* ── Message ── */
+    #message{
+      margin-top:16px;font-family:'JetBrains Mono',monospace;font-size:11px;
+      padding:12px 14px;border-radius:3px;transition:all 0.3s;
+      letter-spacing:0.05em;border-left:2px solid transparent;
+    }
+    #message.success{background:rgba(0,245,255,0.06);color:var(--neon);border-left-color:var(--neon);text-shadow:0 0 10px rgba(0,245,255,0.5);}
+    #message.error  {background:rgba(255,45,120,0.06);color:#ff6b9d;border-left-color:var(--neon3);}
+    #message.locked {background:rgba(255,200,0,0.06);color:#ffd700;border-left-color:#ffd700;}
+    #message:empty  {padding:0;background:none;border:none;}
+
+    /* ── Footer ── */
+    .footer-text{margin-top:22px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:9px;color:rgba(0,245,255,0.15);letter-spacing:0.20em;text-transform:uppercase;}
+
+    /* ── Shake ── */
+    .shake{animation:shake 0.4s ease;}
+    @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+  </style>
+</head>
+<body>
+
+  <canvas id="stars"></canvas>
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+
+  <!-- Corner brackets -->
+  <div class="br br1"></div><div class="br br2"></div>
+  <div class="br br3"></div><div class="br br4"></div>
+
+  <!-- HUD bar -->
+  <div class="hud">
+    <div class="hud-left">
+      <span class="hud-logo">ICT//PORTAL</span>
+      <span class="hud-item live"><span class="pulse"></span>ONLINE</span>
+      <span class="hud-item">SEC: AES-256</span>
+    </div>
+    <span class="hud-item live" id="clock">--:--:--</span>
+    <span class="hud-item">NODE: 192.168.1.1</span>
+  </div>
+
+  <!-- Card -->
+  <div class="card" id="card">
+    <div class="header">
+      <div class="header-top">
+        <div class="icon-hex">💻</div>
+        <div class="header-info">
+          <div class="sys-tag">▸ Information &amp; Communications Technology</div>
+          <h1>STUDENT<br>LOGIN PORTAL</h1>
+        </div>
+      </div>
+      <div class="subtitle" id="typeText"></div>
+    </div>
+
+    <div class="divider"><span class="div-text">⬡ identity verification ⬡</span></div>
+
+    <div class="field">
+      <label><span class="lbl-ico">▸</span> User ID</label>
+      <div class="input-wrap">
+        <span class="input-icon">👤</span>
+        <input type="text" id="username" placeholder="enter_username" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="field">
+      <label><span class="lbl-ico">▸</span> Access Key</label>
+      <div class="input-wrap">
+        <span class="input-icon">🔒</span>
+        <input type="password" id="password" placeholder="••••••••" spellcheck="false">
+        <button class="eye-toggle" type="button" id="eyeBtn" onclick="togglePassword()">👁</button>
+      </div>
+    </div>
+
+    <div class="attempts-bar">
+      <span class="atm-label">Auth Slots</span>
+      <div class="dot ok" id="d1"></div>
+      <div class="dot ok" id="d2"></div>
+      <div class="dot ok" id="d3"></div>
+    </div>
+
+    <button id="loginBtn" onclick="login()">▶ &nbsp; Sign In &nbsp; ◀</button>
+    <button id="signoutBtn" onclick="signout()">⬡ &nbsp; Terminate Session</button>
+
+    <div id="message"></div>
+    <p class="footer-text">■ unauthorized access is strictly prohibited ■</p>
+  </div>
+
+  <!-- Bottom ticker -->
+  <div class="ticker-wrap">
+    <span class="ticker">SYS_INIT :: AUTH_v4.2 :: AES256_ACTIVE :: FIREWALL: ON :: NODES: 247 :: UPTIME: 99.97% :: TLS_1.3 :: SESSION_CONTROL :: ICT_DEPT :: BANDWIDTH: 1Gbps :: LATENCY: 2ms :: STUDENTS: 1,204 :: COURSES: 48 :: SEMESTER: 2024-B &nbsp;&nbsp;&nbsp;&nbsp; SYS_INIT :: AUTH_v4.2 :: AES256_ACTIVE :: FIREWALL: ON :: NODES: 247 :: UPTIME: 99.97%</span>
+  </div>
+
+<script>
+  // ── Clock ───────────────────────────────────────────────────────────
+  function tick(){
+    var n=new Date();
+    document.getElementById('clock').textContent=
+      [n.getHours(),n.getMinutes(),n.getSeconds()].map(function(x){return String(x).padStart(2,'0');}).join(':');
+  }
+  tick(); setInterval(tick,1000);
+
+  // ── Typing subtitle ─────────────────────────────────────────────────
+  var phrases=['> Secure access terminal ready_','> Credentials required_','> Connection encrypted_','> Awaiting authentication_'];
+  var pi=0,ci=0,isDeleting=false;
+  function typeLoop(){
+    var el=document.getElementById('typeText');
+    var full=phrases[pi];
+    if(!isDeleting){ el.textContent=full.slice(0,++ci); if(ci===full.length){isDeleting=true;setTimeout(typeLoop,1800);return;} }
+    else{ el.textContent=full.slice(0,--ci); if(ci===0){isDeleting=false;pi=(pi+1)%phrases.length;} }
+    setTimeout(typeLoop,isDeleting?40:65);
+  }
+  typeLoop();
+
+  // ── Particle star field ─────────────────────────────────────────────
+  (function(){
+    var cv=document.getElementById('stars'),cx=cv.getContext('2d');
+    var W,H,particles,lines;
+    function rand(a,b){return a+Math.random()*(b-a);}
+
+    function init(){
+      W=cv.width=window.innerWidth; H=cv.height=window.innerHeight;
+      particles=[];
+      for(var i=0;i<90;i++){
+        particles.push({
+          x:rand(0,W),y:rand(0,H),
+          vx:rand(-0.3,0.3),vy:rand(-0.3,0.3),
+          r:rand(1,2.5),alpha:rand(0.2,0.8),
+          phase:rand(0,Math.PI*2)
+        });
+      }
+    }
+
+    var t=0;
+    function draw(){
+      cx.clearRect(0,0,W,H); t+=0.016;
+
+      // Draw connecting lines between nearby particles
+      for(var i=0;i<particles.length;i++){
+        for(var j=i+1;j<particles.length;j++){
+          var dx=particles[i].x-particles[j].x;
+          var dy=particles[i].y-particles[j].y;
+          var dist=Math.sqrt(dx*dx+dy*dy);
+          if(dist<120){
+            cx.beginPath();
+            cx.moveTo(particles[i].x,particles[i].y);
+            cx.lineTo(particles[j].x,particles[j].y);
+            var a=(1-dist/120)*0.12;
+            cx.strokeStyle='rgba(0,245,255,'+a+')';
+            cx.lineWidth=0.6;
+            cx.stroke();
+          }
+        }
+      }
+
+      // Draw particles
+      particles.forEach(function(p){
+        p.x+=p.vx; p.y+=p.vy;
+        if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+        if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+        var pulse=p.alpha*(0.5+0.5*Math.sin(t*2+p.phase));
+        cx.beginPath();
+        cx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        cx.fillStyle='rgba(0,245,255,'+pulse+')';
+        cx.fill();
+        // glow cross on brighter ones
+        if(p.r>1.8){
+          cx.strokeStyle='rgba(0,245,255,'+(pulse*0.4)+')';
+          cx.lineWidth=0.5;
+          cx.beginPath();
+          cx.moveTo(p.x-p.r*3,p.y);cx.lineTo(p.x+p.r*3,p.y);
+          cx.moveTo(p.x,p.y-p.r*3);cx.lineTo(p.x,p.y+p.r*3);
+          cx.stroke();
+        }
+      });
+
+      requestAnimationFrame(draw);
+    }
+
+    init(); window.addEventListener('resize',init); draw();
+  })();
+
+  // ── Eye toggle ──────────────────────────────────────────────────────
+  function togglePassword(){
+    var pwd=document.getElementById('password'),btn=document.getElementById('eyeBtn');
+    pwd.type=pwd.type==='password'?'text':'password';
+    btn.textContent=pwd.type==='password'?'👁':'🙈';
+  }
+
+  // ── Auth ────────────────────────────────────────────────────────────
+  var users={"Mhariz":"2004","admin":"1234","student1":"1111","student2":"2222"};
+  var MAX=3,attempts=0,locked=false;
+  var dots=[document.getElementById('d1'),document.getElementById('d2'),document.getElementById('d3')];
+
+  function updateDots(){dots.forEach(function(d,i){d.className='dot';d.classList.add(i<attempts?'used':'ok');});}
+  function setMsg(t,type){var el=document.getElementById('message');el.textContent=t;el.className=type;}
+  function shakeCard(){var c=document.getElementById('card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');}
+
+  function login(){
+    if(locked)return;
+    var user=document.getElementById('username').value.trim();
+    var pass=document.getElementById('password').value;
+    if(users[user]!==undefined&&users[user]===pass){
+      setMsg('> ACCESS GRANTED ✓  Welcome, '+user.toUpperCase()+'.','success');
+      document.getElementById('loginBtn').style.display='none';
+      document.getElementById('signoutBtn').style.display='block';
+    } else {
+      attempts++;updateDots();shakeCard();
+      if(attempts>=MAX){
+        locked=true;
+        ['loginBtn','username','password'].forEach(function(id){
+          var el=document.getElementById(id);
+          if(el.tagName==='BUTTON')el.disabled=true; else el.disabled=true;
+        });
+        setMsg('⚠ SYSTEM LOCKOUT — Contact IT Administrator.','locked');
+      } else {
+        var r=MAX-attempts;
+        setMsg('> AUTH FAILED — Invalid credentials. '+r+' slot'+(r!==1?'s':'')+' remaining.','error');
+      }
+    }
+  }
+
+  function signout(){
+    attempts=0;locked=false;
+    ['username','password'].forEach(function(id){var el=document.getElementById(id);el.value='';el.disabled=false;});
+    document.getElementById('loginBtn').style.display='block';
+    document.getElementById('loginBtn').disabled=false;
+    document.getElementById('signoutBtn').style.display='none';
+    document.getElementById('password').type='password';
+    document.getElementById('eyeBtn').textContent='👁';
+    setMsg('','');updateDots();
+  }
+
+  document.addEventListener('keydown',function(e){if(e.key==='Enter'&&!locked)login();});
+</script>
+</body>
+</html>
